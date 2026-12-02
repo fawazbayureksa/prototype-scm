@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prototype-scm.local/contracts/schemas/camera.schema.json",
+  "title": "Camera",
+  "type": "object",
+  "required": ["id", "name", "source", "status"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "source": { "type": "string", "description": "Device index (e.g. '0') or RTSP/HTTP stream URL." },
+    "location": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["active", "inactive", "error"] }
+  }
+}

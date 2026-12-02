@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+*.db
+
+# AI Engine caches and temporary runtime artifacts
+.cache/
+.ultralytics/
+runs/
+*.log
+*.tmp
+*.tmp.jpg
+ai-engine/data/latest_frame.jpg
+ai-engine/data/*.jsonl
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+npm-debug.log*
+
+# Environment files & secrets
+.env
+.env.local
+.env.*.local
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

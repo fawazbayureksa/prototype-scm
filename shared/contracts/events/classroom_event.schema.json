@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prototype-scm.local/contracts/events/classroom_event.schema.json",
+  "title": "ClassroomActivityEvent",
+  "description": "Canonical event payload shared between ai-engine, backend, and frontend.",
+  "type": "object",
+  "required": [
+    "camera_id",
+    "session_id",
+    "timestamp",
+    "event_type",
+    "person_id",
+    "activity",
+    "confidence"
+  ],
+  "properties": {
+    "camera_id": {
+      "type": "string",
+      "description": "Camera identifier, e.g. CAM-001."
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Monitoring session identifier, e.g. SESSION-001."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 timestamp."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": ["activity_changed"]
+    },
+    "person_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "activity": {
+      "type": "string",
+      "enum": ["sitting", "standing", "unknown"]
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "additionalProperties": false
+}

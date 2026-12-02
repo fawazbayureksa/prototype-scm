@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prototype-scm.local/contracts/schemas/monitoring.schema.json",
+  "title": "MonitoringStatusAndStatistics",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["idle", "running", "stopping", "error"]
+    },
+    "camera_id": {
+      "type": ["integer", "string", "null"]
+    },
+    "started_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "total_events": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "activity_counts": {
+      "type": "object",
+      "properties": {
+        "sitting": { "type": "integer", "minimum": 0 },
+        "standing": { "type": "integer", "minimum": 0 },
+        "unknown": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["sitting", "standing", "unknown"]
+    }
+  },
+  "required": ["status"]
+}
