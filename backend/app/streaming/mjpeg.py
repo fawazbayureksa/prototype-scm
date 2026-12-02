@@ -22,9 +22,13 @@ class MjpegFrameProvider(VideoStreamProvider):
     async def iter_frames(self, camera_id: str) -> AsyncIterator[bytes]:
         while True:
             if self.has_frame():
-                data = self.frame_path.read_bytes()
-                yield (
-                    b"--frame\r\n"
-                    b"Content-Type: image/jpeg\r\n\r\n" + data + b"\r\n"
-                )
+                try:
+                    data = self.frame_path.read_bytes()
+                except OSError:
+                    data = b""
+                if data:
+                    yield (
+                        b"--frame\r\n"
+                        b"Content-Type: image/jpeg\r\n\r\n" + data + b"\r\n"
+                    )
             await asyncio.sleep(self.poll_interval)

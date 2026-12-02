@@ -1,14 +1,15 @@
+import Link from "next/link";
 import { Activity, BarChart3, Camera, FileText, LayoutDashboard } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OverviewSummaryPlaceholder } from "@/features/overview/components/overview-summary-placeholder";
 
 const MODULES = [
-  { name: "Overview", icon: LayoutDashboard, status: "Foundation ready" },
-  { name: "Monitoring", icon: Activity, status: "Foundation ready" },
-  { name: "Analytics", icon: BarChart3, status: "Foundation ready" },
-  { name: "Reports", icon: FileText, status: "Foundation ready" },
-  { name: "Cameras", icon: Camera, status: "Foundation ready" },
+  { name: "Overview", href: "/", icon: LayoutDashboard, status: "Foundation ready" },
+  { name: "Monitoring", href: "/monitoring", icon: Activity, status: "Live stream & events" },
+  { name: "Analytics", href: "/analytics", icon: BarChart3, status: "Activity summaries" },
+  { name: "Reports", href: "/reports", icon: FileText, status: "Event history" },
+  { name: "Cameras", href: "/cameras", icon: Camera, status: "Camera registry" },
 ] as const;
 
 export default function HomePage() {
@@ -29,16 +30,18 @@ export default function HomePage() {
       <OverviewSummaryPlaceholder />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {MODULES.map(({ name, icon: Icon, status }) => (
-          <Card key={name}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{name}</CardTitle>
-              <Icon className="h-4 w-4 text-neutral-500" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-neutral-500">{status}</p>
-            </CardContent>
-          </Card>
+        {MODULES.map(({ name, href, icon: Icon, status }) => (
+          <Link key={name} href={href} className="block group">
+            <Card className="h-full transition-colors group-hover:border-neutral-400 dark:group-hover:border-neutral-600">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{name}</CardTitle>
+                <Icon className="h-4 w-4 text-neutral-500 group-hover:text-neutral-900 dark:group-hover:text-neutral-100" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-neutral-500">{status}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </section>
     </main>

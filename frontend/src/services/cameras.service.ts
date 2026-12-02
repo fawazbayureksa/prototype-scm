@@ -8,4 +8,12 @@ export const camerasService = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  activate: (cameraId: string) =>
+    apiFetch<Camera>(`/cameras/${encodeURIComponent(cameraId)}/activate`, {
+      method: "POST",
+    }),
+  deactivate: (cameraId: string) =>
+    apiFetch<Camera>(`/cameras/${encodeURIComponent(cameraId)}/deactivate`, {
+      method: "POST",
+    }),
 };

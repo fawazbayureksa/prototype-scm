@@ -131,8 +131,15 @@ class ClassroomMonitoringPipeline:
     def _write_frame_snapshot(frame: Any, target_path: Path) -> None:
         target_path.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = target_path.with_suffix(".tmp.jpg")
-        if cv2.imwrite(str(tmp_path), frame):
-            os.replace(tmp_path, target_path)
+        if not cv2.imwrite(str(tmp_path), frame):
+            return
+        for _ in range(3):
+            try:
+                os.replace(tmp_path, target_path)
+                return
+            except PermissionError:
+                time.sleep(0.005)
+        # Skip snapshot update if a reader holds a transient Windows file lock
 
     @staticmethod
     def _draw_dashboard_overlay(frame: Any, metrics: FrameMetrics) -> None:

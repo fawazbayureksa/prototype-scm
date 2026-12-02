@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.schemas.camera import CameraCreate, CameraListResponse, CameraResponse
 from app.services.camera_service import CameraService
+from app.services.monitoring_service import MonitoringService, get_monitoring_service
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
 
@@ -36,3 +37,46 @@ def create_camera(
     service = CameraService(db)
     camera = service.create_camera(payload)
     return CameraResponse.model_validate(camera)
+
+
+@router.post(
+    "/{camera_id}/activate",
+    response_model=CameraResponse,
+    summary="Activate a camera and start AI monitoring on its source",
+)
+def activate_camera(
+    camera_id: str,
+    db: Session = Depends(get_db),
+    monitoring_service: MonitoringService = Depends(get_monitoring_service),
+) -> CameraResponse:
+    service = CameraService(db)
+    camera = service.get_camera(camera_id)
+    if camera is None:
+        raise HTTPException(status_code=404, detail="Camera not found")
+
+    monitoring_service.stop()
+    monitoring_service.start(camera_source=camera.source, headless=True)
+    service.set_active_camera(camera.id)
+    updated = service.get_camera(camera.id)
+    return CameraResponse.model_validate(updated)
+
+
+@router.post(
+    "/{camera_id}/deactivate",
+    response_model=CameraResponse,
+    summary="Deactivate a camera and stop AI monitoring",
+)
+def deactivate_camera(
+    camera_id: str,
+    db: Session = Depends(get_db),
+    monitoring_service: MonitoringService = Depends(get_monitoring_service),
+) -> CameraResponse:
+    service = CameraService(db)
+    camera = service.get_camera(camera_id)
+    if camera is None:
+        raise HTTPException(status_code=404, detail="Camera not found")
+
+    monitoring_service.stop()
+    service.set_active_camera(None)
+    updated = service.get_camera(camera.id)
+    return CameraResponse.model_validate(updated)
