@@ -23,8 +23,9 @@ class EngineConfig:
     camera_id: str = os.getenv("AI_CAMERA_LABEL", "CAM-001")
     session_id: str = os.getenv("AI_SESSION_ID", "SESSION-001")
     camera_source: int | str = _parse_camera_source(os.getenv("AI_CAMERA_ID", "0"))
-    confidence: float = float(os.getenv("AI_CONFIDENCE", "0.40"))
+    confidence: float = float(os.getenv("AI_CONFIDENCE", "0.20"))
     keypoint_confidence: float = float(os.getenv("AI_KEYPOINT_CONFIDENCE", "0.35"))
+    imgsz: int = int(os.getenv("AI_IMGSZ", "960"))
     summary_interval: int = int(os.getenv("AI_SUMMARY_INTERVAL", "300"))
     summary_intervals: tuple[int, ...] = (300, 600)
     pose_model_path: Path = Path(

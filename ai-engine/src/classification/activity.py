@@ -8,12 +8,84 @@ from src.pose.keypoints import (
     LEFT_ANKLE,
     LEFT_HIP,
     LEFT_KNEE,
-    REQUIRED_LOWER_BODY_KEYPOINTS,
+    LEFT_LEG_KEYPOINTS,
+    LEFT_SHOULDER,
     RIGHT_ANKLE,
     RIGHT_HIP,
     RIGHT_KNEE,
+    RIGHT_LEG_KEYPOINTS,
+    RIGHT_SHOULDER,
     calculate_angle,
 )
+
+
+def _visible_leg_angle(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    leg_indices: tuple[int, int, int],
+    keypoint_confidence: float,
+) -> float | None:
+    """Return hip-knee-ankle angle if all three keypoints on one side are visible."""
+    if any(float(scores[idx]) < keypoint_confidence for idx in leg_indices):
+        return None
+    hip, knee, ankle = leg_indices
+    return calculate_angle(keypoints[hip], keypoints[knee], keypoints[ankle])
+
+
+def _mean_visible_y(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    indices: tuple[int, ...],
+    keypoint_confidence: float,
+) -> float | None:
+    """Return average y-coordinate for keypoints meeting confidence threshold."""
+    ys = [float(keypoints[idx][1]) for idx in indices if float(scores[idx]) >= keypoint_confidence]
+    return sum(ys) / len(ys) if ys else None
+
+
+def _classify_from_torso_and_bbox(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    bbox: tuple[int, int, int, int],
+    keypoint_confidence: float,
+) -> str:
+    """Fallback classifier for desk-occluded CCTV views using torso/bbox proportions."""
+    x1, y1, x2, y2 = bbox
+    bbox_w = x2 - x1
+    bbox_h = y2 - y1
+    if bbox_w <= 0 or bbox_h <= 0:
+        return "unknown"
+
+    shoulder_y = _mean_visible_y(
+        keypoints, scores, (LEFT_SHOULDER, RIGHT_SHOULDER), keypoint_confidence
+    )
+    hip_y = _mean_visible_y(
+        keypoints, scores, (LEFT_HIP, RIGHT_HIP), keypoint_confidence
+    )
+    aspect_ratio = bbox_h / bbox_w
+
+    if shoulder_y is not None and hip_y is not None:
+        torso_h = abs(hip_y - shoulder_y)
+        torso_ratio = torso_h / bbox_h
+        hip_position_ratio = (hip_y - y1) / bbox_h
+
+        # Seated behind a desk: lower legs are occluded so torso fills most of the bbox.
+        if torso_ratio >= 0.45 or (hip_position_ratio >= 0.62 and aspect_ratio <= 1.75):
+            return "sitting"
+
+        # Full-body upright silhouette visible with compact torso relative to bbox height.
+        if torso_ratio <= 0.36 and aspect_ratio >= 1.9 and hip_position_ratio <= 0.56:
+            return "standing"
+        return "unknown"
+
+    # When pose keypoints are unavailable (e.g. detector-only match for occluded/hijab students),
+    # use bounding box aspect ratio to distinguish desk-occluded seated vs full-body standing.
+    if aspect_ratio <= 1.65:
+        return "sitting"
+    if aspect_ratio >= 2.0:
+        return "standing"
+
+    return "unknown"
 
 
 def classify_activity(
@@ -22,33 +94,29 @@ def classify_activity(
     keypoint_confidence: float = 0.35,
     standing_threshold: float = 150.0,
     sitting_threshold: float = 125.0,
+    bbox: tuple[int, int, int, int] | None = None,
 ) -> str:
-    """Estimate sitting / standing from knee angles.
+    """Estimate sitting / standing from knee angles with CCTV occlusion fallback.
 
-    Requires visible hips, knees, and ankles above ``keypoint_confidence``.
+    Uses either visible leg (left or right) when hip, knee, and ankle are above
+    ``keypoint_confidence``. When lower-body keypoints are occluded (e.g. behind
+    classroom desks) and ``bbox`` is provided, falls back to torso/bbox geometry.
     """
-    if any(float(scores[i]) < keypoint_confidence for i in REQUIRED_LOWER_BODY_KEYPOINTS):
+    angles = [
+        angle
+        for leg in (LEFT_LEG_KEYPOINTS, RIGHT_LEG_KEYPOINTS)
+        if (angle := _visible_leg_angle(keypoints, scores, leg, keypoint_confidence)) is not None
+    ]
+
+    if angles:
+        avg_angle = sum(angles) / len(angles)
+        if avg_angle > standing_threshold:
+            return "standing"
+        if avg_angle < sitting_threshold:
+            return "sitting"
         return "unknown"
 
-    left_angle = calculate_angle(
-        keypoints[LEFT_HIP],
-        keypoints[LEFT_KNEE],
-        keypoints[LEFT_ANKLE],
-    )
-    right_angle = calculate_angle(
-        keypoints[RIGHT_HIP],
-        keypoints[RIGHT_KNEE],
-        keypoints[RIGHT_ANKLE],
-    )
+    if bbox is not None:
+        return _classify_from_torso_and_bbox(keypoints, scores, bbox, keypoint_confidence)
 
-    angles = [angle for angle in (left_angle, right_angle) if angle is not None]
-    if not angles:
-        return "unknown"
-
-    avg_angle = sum(angles) / len(angles)
-
-    if avg_angle > standing_threshold:
-        return "standing"
-    if avg_angle < sitting_threshold:
-        return "sitting"
     return "unknown"

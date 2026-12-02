@@ -21,9 +21,11 @@ from src.pose.keypoints import (
     LEFT_ANKLE,
     LEFT_HIP,
     LEFT_KNEE,
+    LEFT_SHOULDER,
     RIGHT_ANKLE,
     RIGHT_HIP,
     RIGHT_KNEE,
+    RIGHT_SHOULDER,
     calculate_angle,
 )
 
@@ -52,9 +54,28 @@ def test_classify_activity_standing_sitting_unknown() -> None:
         keypoints[ankle] = (10.0, 10.0)
     assert classify_activity(keypoints, scores) == "sitting"
 
-    # Low keypoint confidence -> unknown
+    # Single visible leg still classifies sitting when opposite ankle is occluded
     scores[LEFT_ANKLE] = 0.1
+    assert classify_activity(keypoints, scores) == "sitting"
+
+    # Both legs occluded and no bbox -> unknown
+    scores[RIGHT_ANKLE] = 0.1
     assert classify_activity(keypoints, scores) == "unknown"
+
+    # Desk-occluded CCTV fallback using torso/bbox proportions
+    keypoints[LEFT_SHOULDER] = (50.0, 20.0)
+    keypoints[RIGHT_SHOULDER] = (70.0, 20.0)
+    keypoints[LEFT_HIP] = (50.0, 80.0)
+    keypoints[RIGHT_HIP] = (70.0, 80.0)
+    # Compact bbox where torso fills >45% of height -> sitting
+    assert classify_activity(keypoints, scores, bbox=(30, 10, 100, 110)) == "sitting"
+    # Tall upright bbox where torso is <=36% of height -> standing
+    assert classify_activity(keypoints, scores, bbox=(30, 10, 100, 210)) == "standing"
+
+    # Detector-only fallback (no keypoints visible) -> bbox aspect ratio
+    zero_scores = np.zeros(17, dtype=float)
+    assert classify_activity(keypoints, zero_scores, bbox=(0, 0, 80, 110)) == "sitting"
+    assert classify_activity(keypoints, zero_scores, bbox=(0, 0, 60, 150)) == "standing"
 
 
 def test_csv_event_store(tmp_path: Path) -> None:
