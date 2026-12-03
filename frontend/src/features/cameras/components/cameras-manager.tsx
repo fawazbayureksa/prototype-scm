@@ -2,49 +2,32 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera as CameraIcon, Play, Plus, RefreshCw, Square } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { camerasService } from "@/services/cameras.service";
+import { EmptyState } from "@/components/ui/empty-state";
+import { DEFAULT_CAMERA_SOURCE } from "@/constants/monitoring";
+import {
+  useActivateCamera,
+  useCameras,
+  useCreateCamera,
+  useDeactivateCamera,
+} from "@/hook";
 
 export function CamerasManager() {
-  const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [source, setSource] = useState("0");
+  const [source, setSource] = useState(DEFAULT_CAMERA_SOURCE);
   const [location, setLocation] = useState("");
 
-  const camerasQuery = useQuery({
-    queryKey: ["cameras"],
-    queryFn: camerasService.list,
+  const camerasQuery = useCameras();
+  const createMutation = useCreateCamera(() => {
+    setName("");
+    setSource(DEFAULT_CAMERA_SOURCE);
+    setLocation("");
   });
-
-  const createMutation = useMutation({
-    mutationFn: camerasService.create,
-    onSuccess: () => {
-      setName("");
-      setSource("0");
-      setLocation("");
-      queryClient.invalidateQueries({ queryKey: ["cameras"] });
-    },
-  });
-
-  const activateMutation = useMutation({
-    mutationFn: camerasService.activate,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["cameras"] });
-      queryClient.invalidateQueries({ queryKey: ["monitoring"] });
-    },
-  });
-
-  const deactivateMutation = useMutation({
-    mutationFn: camerasService.deactivate,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["cameras"] });
-      queryClient.invalidateQueries({ queryKey: ["monitoring"] });
-    },
-  });
+  const activateMutation = useActivateCamera();
+  const deactivateMutation = useDeactivateCamera();
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -123,9 +106,10 @@ export function CamerasManager() {
             </p>
           )}
           {camerasQuery.data && camerasQuery.data.cameras.length === 0 && (
-            <p className="text-sm text-neutral-500">
-              No cameras registered yet. Add one above (e.g. source <code>0</code> for local webcam).
-            </p>
+            <EmptyState
+              title="No cameras registered yet"
+              description="Add one above (e.g. source 0 for local webcam)."
+            />
           )}
           {camerasQuery.data && camerasQuery.data.cameras.length > 0 && (
             <div className="divide-y divide-neutral-200 dark:divide-neutral-800">

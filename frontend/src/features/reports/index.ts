@@ -1,1 +1,1 @@
-export const REPORTS_FEATURE_NAME = "reports";
+export * from "./components/reports-dashboard";

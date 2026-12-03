@@ -1,1 +1,1 @@
-export const CAMERAS_FEATURE_NAME = "cameras";
+export * from "./components/cameras-manager";

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAVIGATION_ITEMS } from "@/constants/api";
+import { NAVIGATION_ITEMS } from "@/constants";
 import { cn } from "@/lib/utils";
 
 export function AppNav() {
