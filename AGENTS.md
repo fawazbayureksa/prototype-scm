@@ -31,3 +31,15 @@ Run the relevant test/check suite after modifying an application:
 - Never commit `.env`, `.venv/`, `venv/`, `node_modules/`, or `*.db` files.
 - Copy `.env.example` to `.env` for local overrides.
 - Preserve existing model weights (`yolo11n-pose.pt`, `yolo11n.pt`) and CSV headers (`timestamp,person_id,activity,event`).
+
+
+## No AI-slop comments
+
+Do not write or generate AI-slop comments in code:
+
+- No comments that just restate the code (e.g. `// Filter helper list by search query`, `// Derive selected helper`).
+- No decorative section markers (e.g. `{/* Field 1 */}`, `{/* Row 1 */}`, `{/* Card 1 */}`, `// BUFFER_REPLENISHMENT`).
+- No emoji markers (✨, 🚀, 🔥, ✅, etc.).
+- No commented-out dead code blocks.
+
+When you remove dead code, delete it — do not leave it in a comment. The only acceptable comments are ones that explain non-obvious intent, edge cases, or decisions (e.g. `ponytail:` notes), never ones that describe what the surrounding code visibly does.

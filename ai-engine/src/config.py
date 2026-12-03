@@ -23,7 +23,7 @@ class EngineConfig:
     camera_id: str = os.getenv("AI_CAMERA_LABEL", "CAM-001")
     session_id: str = os.getenv("AI_SESSION_ID", "SESSION-001")
     camera_source: int | str = _parse_camera_source(os.getenv("AI_CAMERA_ID", "0"))
-    confidence: float = float(os.getenv("AI_CONFIDENCE", "0.20"))
+    confidence: float = float(os.getenv("AI_CONFIDENCE", "0.14"))
     keypoint_confidence: float = float(os.getenv("AI_KEYPOINT_CONFIDENCE", "0.35"))
     imgsz: int = int(os.getenv("AI_IMGSZ", "960"))
     summary_interval: int = int(os.getenv("AI_SUMMARY_INTERVAL", "300"))
@@ -42,7 +42,10 @@ class EngineConfig:
         if os.getenv("AI_ENABLE_FRAME_SNAPSHOT", "true").lower() in {"1", "true", "yes"}
         else None
     )
-    tracker_config: str = os.getenv("AI_TRACKER_CONFIG", "bytetrack.yaml")
+    tracker_config: str = os.getenv(
+        "AI_TRACKER_CONFIG",
+        str(BASE_DIR / "src" / "tracking" / "bytetrack_classroom.yaml"),
+    )
     standing_angle_threshold: float = float(
         os.getenv("AI_STANDING_ANGLE_THRESHOLD", "150.0")
     )

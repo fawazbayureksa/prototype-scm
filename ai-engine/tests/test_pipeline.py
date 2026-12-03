@@ -77,6 +77,19 @@ def test_classify_activity_standing_sitting_unknown() -> None:
     assert classify_activity(keypoints, zero_scores, bbox=(0, 0, 80, 110)) == "sitting"
     assert classify_activity(keypoints, zero_scores, bbox=(0, 0, 60, 150)) == "standing"
 
+    # Front-view foreshortened seated pose: 2D leg angle is ~180 deg, but thigh is foreshortened
+    # and torso fills most of a compact bbox -> sitting (not standing)
+    front_scores = np.ones(17, dtype=float)
+    keypoints[LEFT_SHOULDER] = (50.0, 20.0)
+    keypoints[RIGHT_SHOULDER] = (70.0, 20.0)
+    keypoints[LEFT_HIP] = (50.0, 70.0)
+    keypoints[RIGHT_HIP] = (70.0, 70.0)
+    keypoints[LEFT_KNEE] = (50.0, 78.0)
+    keypoints[RIGHT_KNEE] = (70.0, 78.0)
+    keypoints[LEFT_ANKLE] = (50.0, 100.0)
+    keypoints[RIGHT_ANKLE] = (70.0, 100.0)
+    assert classify_activity(keypoints, front_scores, bbox=(35, 10, 95, 110)) == "sitting"
+
 
 def test_csv_event_store(tmp_path: Path) -> None:
     csv_path = tmp_path / "events.csv"

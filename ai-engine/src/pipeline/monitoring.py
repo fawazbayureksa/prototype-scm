@@ -18,6 +18,13 @@ from src.config import EngineConfig
 from src.tracking.pose_tracker import PoseTracker
 
 
+_ACTIVITY_COLORS: dict[str, tuple[int, int, int]] = {
+    "sitting": (0, 255, 0),
+    "standing": (0, 0, 255),
+    "unknown": (200, 200, 200),
+}
+
+
 @dataclass
 class FrameMetrics:
     """Per-frame counts returned by ClassroomMonitoringPipeline.process_frame."""
@@ -103,15 +110,17 @@ class ClassroomMonitoringPipeline:
             self.summary_tracker.add_activity_duration(activity, delta)
 
             x1, y1, x2, y2 = person.bbox
+            label_color = _ACTIVITY_COLORS.get(activity, _ACTIVITY_COLORS["unknown"])
             cv2.rectangle(frame, (x1, y1), (x2, y2), (255, 0, 0), 2)
             cv2.putText(
                 frame,
                 f"ID {person.person_id}: {activity}",
-                (x1, max(y1 - 10, 20)),
+                (x1, max(y1 - 6, 15)),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
-                (0, 255, 0),
-                2,
+                0.4,
+                label_color,
+                1,
+                cv2.LINE_AA,
             )
 
         self.summary_tracker.record_snapshot(current_time, detected_people)
@@ -170,7 +179,7 @@ class ClassroomMonitoringPipeline:
             (20, 105),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.7,
-            (0, 165, 255),
+            _ACTIVITY_COLORS["standing"],
             2,
         )
         cv2.putText(

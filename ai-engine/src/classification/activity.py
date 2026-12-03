@@ -43,6 +43,43 @@ def _mean_visible_y(
     return sum(ys) / len(ys) if ys else None
 
 
+def _is_foreshortened_seated_pose(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    keypoint_confidence: float,
+    bbox: tuple[int, int, int, int] | None,
+) -> bool:
+    """Detect front-view seated poses whose 2D leg angle appears ~180 deg."""
+    shoulder_y = _mean_visible_y(
+        keypoints, scores, (LEFT_SHOULDER, RIGHT_SHOULDER), keypoint_confidence
+    )
+    hip_y = _mean_visible_y(
+        keypoints, scores, (LEFT_HIP, RIGHT_HIP), keypoint_confidence
+    )
+    knee_y = _mean_visible_y(
+        keypoints, scores, (LEFT_KNEE, RIGHT_KNEE), keypoint_confidence
+    )
+
+    torso_h = (hip_y - shoulder_y) if (shoulder_y is not None and hip_y is not None) else None
+
+    if bbox is not None:
+        x1, y1, x2, y2 = bbox
+        bbox_w = x2 - x1
+        bbox_h = y2 - y1
+        if bbox_w > 0 and bbox_h > 0:
+            if bbox_h / bbox_w <= 1.55:
+                return True
+            if torso_h is not None and torso_h > 0 and (torso_h / bbox_h) >= 0.45:
+                return True
+
+    if torso_h is not None and torso_h > 0 and knee_y is not None and hip_y is not None:
+        thigh_dy = knee_y - hip_y
+        if thigh_dy < 0.35 * torso_h:
+            return True
+
+    return False
+
+
 def _classify_from_torso_and_bbox(
     keypoints: Sequence[Sequence[float]],
     scores: Sequence[float],
@@ -70,7 +107,7 @@ def _classify_from_torso_and_bbox(
         hip_position_ratio = (hip_y - y1) / bbox_h
 
         # Seated behind a desk: lower legs are occluded so torso fills most of the bbox.
-        if torso_ratio >= 0.45 or (hip_position_ratio >= 0.62 and aspect_ratio <= 1.75):
+        if torso_ratio >= 0.45 or hip_position_ratio >= 0.62:
             return "sitting"
 
         # Full-body upright silhouette visible with compact torso relative to bbox height.
@@ -80,9 +117,9 @@ def _classify_from_torso_and_bbox(
 
     # When pose keypoints are unavailable (e.g. detector-only match for occluded/hijab students),
     # use bounding box aspect ratio to distinguish desk-occluded seated vs full-body standing.
-    if aspect_ratio <= 1.65:
+    if aspect_ratio <= 1.75:
         return "sitting"
-    if aspect_ratio >= 2.0:
+    if aspect_ratio >= 2.15:
         return "standing"
 
     return "unknown"
@@ -111,6 +148,8 @@ def classify_activity(
     if angles:
         avg_angle = sum(angles) / len(angles)
         if avg_angle > standing_threshold:
+            if _is_foreshortened_seated_pose(keypoints, scores, keypoint_confidence, bbox):
+                return "sitting"
             return "standing"
         if avg_angle < sitting_threshold:
             return "sitting"
