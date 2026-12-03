@@ -42,6 +42,8 @@ class ClassroomMonitoringPipeline:
             model_path=self.config.pose_model_path,
             confidence=self.config.confidence,
             tracker_config=self.config.tracker_config,
+            imgsz=self.config.imgsz,
+            detection_model_path=self.config.detection_model_path,
         )
         self.event_store = event_store or CsvEventStore(
             self.config.event_file,
@@ -77,6 +79,7 @@ class ClassroomMonitoringPipeline:
                 keypoint_confidence=self.config.keypoint_confidence,
                 standing_threshold=self.config.standing_angle_threshold,
                 sitting_threshold=self.config.sitting_angle_threshold,
+                bbox=person.bbox,
             )
 
             if activity == "sitting":
